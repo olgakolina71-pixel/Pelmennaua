@@ -77,6 +77,25 @@ jobs:
         run: python scripts/prepare_ru.py --vocab-size 4096
       - name: Train USTM-1 RU (CPU test)
         run: python scripts/train_ru.py --tokens ${{ inputs.tokens || '1000000' }} --batch-size ${{ inputs.batch_size || '4' }} --seq-len 128 --no-compile
+      - name: Export trained checkpoint to C weights
+        run: |
+          python scripts/export_mxfp4_c.py --ckpt artifacts/ustm_ru.pt --tokenizer artifacts/tokenizer_ru.json --out-dir c_engine
+      - name: Build WebAssembly runtime
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.64
+      - name: Compile browser runtime
+        run: |
+          emcc c_engine/calcseek_engine.c c_engine/calcseek_weights.c c_engine/wasm_api.c -O3 -flto -lm \
+            -sWASM=1 -sMODULARIZE=1 -sEXPORT_NAME=USTMModule \
+            -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=33554432 -sMAXIMUM_MEMORY=134217728 \
+            -sEXPORTED_FUNCTIONS='["_malloc","_free","_wasm_init","_wasm_reset","_wasm_step","_wasm_sample","_wasm_argmax","_wasm_position","_wasm_encode","_wasm_token_string"]' \
+            -sEXPORTED_RUNTIME_METHODS='["ccall","cwrap","UTF8ToString","stringToUTF8","lengthBytesUTF8"]' \
+            -o release-assets/ustm_runtime.js
+          cp c_engine/calcseek_weights.h release-assets/
+          cp artifacts/tokenizer_ru.json release-assets/
+          cp artifacts/config_ru.json release-assets/
+          cp artifacts/ustm_ru.pt release-assets/
       - name: Upload training outputs
         if: always()
         uses: actions/upload-artifact@v4
@@ -90,7 +109,6 @@ jobs:
       - name: Prepare public model files
         run: |
           mkdir -p release-assets
-          cp artifacts/ustm_ru.pt artifacts/tokenizer_ru.json artifacts/config_ru.json release-assets/
           cat > release-assets/README.txt <<'EOF'
           USTM-1 RU experimental checkpoint.
           Architecture: A4_kimi_kda_hybrid
