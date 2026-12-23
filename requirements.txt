@@ -1,0 +1,7 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+torch>=2.4
+numpy>=1.26
+tokenizers>=0.20
+requests>=2.32
+datasets>=3.0
