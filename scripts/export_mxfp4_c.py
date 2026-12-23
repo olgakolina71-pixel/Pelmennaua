@@ -26,7 +26,7 @@ import numpy as np
 import torch
 from tokenizers import Tokenizer
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "upstream"))
 
 from src.model import CalcSeekConfig, CalcSeekModel
 from src.quant import set_qat_enabled
