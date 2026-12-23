@@ -588,7 +588,7 @@ static int bpe_encode_chunk(const char *s, int len, int *out_ids, int max_ids) {
     int n = 0;
     for (int i = 0; i < len && n < 128; i++) {
         unsigned char c = (unsigned char)s[i];
-        if (c < 128 && cs_byte_to_tok[c] >= 0) ids[n++] = cs_byte_to_tok[c];
+        if (cs_byte_to_tok[c] >= 0) ids[n++] = cs_byte_to_tok[c];
     }
     while (n >= 2) {
         int best_rank = CS_N_MERGES;
