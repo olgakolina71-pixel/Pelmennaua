@@ -79,6 +79,7 @@ jobs:
         run: python scripts/train_ru.py --tokens ${{ inputs.tokens || '1000000' }} --batch-size ${{ inputs.batch_size || '4' }} --seq-len 128 --no-compile
       - name: Export trained checkpoint to C weights
         run: |
+          mkdir -p release-assets
           python scripts/export_mxfp4_c.py --ckpt artifacts/ustm_ru.pt --tokenizer artifacts/tokenizer_ru.json --out-dir c_engine
       - name: Build WebAssembly runtime
         uses: mymindstorm/setup-emsdk@v14
@@ -108,7 +109,6 @@ jobs:
           retention-days: 7
       - name: Prepare public model files
         run: |
-          mkdir -p release-assets
           cat > release-assets/README.txt <<'EOF'
           USTM-1 RU experimental checkpoint.
           Architecture: A4_kimi_kda_hybrid
