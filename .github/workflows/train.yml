@@ -46,6 +46,8 @@ jobs:
           python - <<'PY'
           from datasets import load_dataset
           from pathlib import Path
+          import os
+
           out = Path("data/raw/wiki_ru.txt")
           out.parent.mkdir(parents=True, exist_ok=True)
           ds = load_dataset("wikimedia/wikipedia", "20231101.ru", split="train", streaming=True)
@@ -55,13 +57,21 @@ jobs:
                   article = row.get("text", "").strip()
                   if len(article) < 300:
                       continue
-                  f.write(article.replace("\\n", " ") + "\\n\\n")
+                  f.write(article.replace("\n", " ") + "\n\n")
                   total += len(article)
                   if total >= 2000000:
                       break
-          print(f"Downloaded approximately {total:,} characters")
+              f.flush()
+              os.fsync(f.fileno())
+
+          print(f"Downloaded approximately {total:,} characters", flush=True)
           if total < 100000:
               raise SystemExit("Russian corpus download was too small")
+
+          # Hugging Face streaming may leave native worker threads that crash
+          # during interpreter shutdown on some hosted runners. The corpus is
+          # flushed and fsynced above, so exit without running broken finalizers.
+          os._exit(0)
           PY
       - name: Build Russian tokenizer and shards
         run: python scripts/prepare_ru.py --vocab-size 4096
