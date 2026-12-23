@@ -1,0 +1,77 @@
+name: USTM-1 RU training
+
+on:
+  workflow_dispatch:
+    inputs:
+      tokens:
+        description: "Training token budget"
+        required: true
+        default: "1000000"
+      batch_size:
+        description: "Batch size (CPU)"
+        required: true
+        default: "4"
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install datasets tokenizers numpy
+      - name: Check project files
+        run: |
+          test -f scripts/bootstrap_upstream.py
+          test -f scripts/prepare_ru.py
+          test -f scripts/train_ru.py
+      - name: Bootstrap original USTM-1
+        run: python scripts/bootstrap_upstream.py
+      - name: Download a small Russian Wikipedia sample
+        run: |
+          python - <<'PY'
+          from datasets import load_dataset
+          from pathlib import Path
+          out = Path("data/raw/wiki_ru.txt")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          ds = load_dataset("wikimedia/wikipedia", "20231101.ru", split="train", streaming=True)
+          total = 0
+          with out.open("w", encoding="utf-8") as f:
+              for row in ds:
+                  text = row.get("text", "").strip()
+                  if len(text) < 300:
+                      continue
+                  f.write(text.replace("\\n", " ") + "\\n\\n")
+                  total += len(text)
+                  if total >= 2000000:
+                      break
+          print(f"Downloaded approximately {total:,} characters")
+          if total < 100000:
+              raise SystemExit("Russian corpus download was too small")
+          PY
+      - name: Build Russian tokenizer and shards
+        run: python scripts/prepare_ru.py --vocab-size 4096
+      - name: Train USTM-1 RU (CPU smoke run)
+        run: python scripts/train_ru.py --tokens ${{ inputs.tokens }} --batch-size ${{ inputs.batch_size }} --seq-len 128 --no-compile
+      - name: Upload training outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ustm-1-ru-training-output
+          path: |
+            artifacts/
+            runs/
+          if-no-files-found: warn
+          retention-days: 7
