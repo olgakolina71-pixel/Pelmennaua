@@ -285,7 +285,7 @@ def main():
         f"extern const uint8_t  cs_vocab_blob[{len(vocab_blob)}];",
         f"extern const uint16_t cs_vocab_off[{len(vocab_off)}];",
         f"extern const uint8_t  cs_vocab_len[{len(vocab_len)}];",
-        f"extern const int16_t  cs_byte_to_tok[128];",
+        f"extern const int16_t  cs_byte_to_tok[256];",
         f"extern const uint16_t cs_bpe_merges[{len(merges) * 3}];",
         "",
         "#endif",
