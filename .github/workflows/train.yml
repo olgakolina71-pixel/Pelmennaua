@@ -15,7 +15,7 @@ on:
         default: "4"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   train:
@@ -87,3 +87,21 @@ jobs:
             runs/
           if-no-files-found: warn
           retention-days: 7
+      - name: Prepare public model files
+        run: |
+          mkdir -p release-assets
+          cp artifacts/ustm_ru.pt artifacts/tokenizer_ru.json artifacts/config_ru.json release-assets/
+          cat > release-assets/README.txt <<'EOF'
+          USTM-1 RU experimental checkpoint.
+          Architecture: A4_kimi_kda_hybrid
+          Vocabulary: 4096
+          This is a tiny experimental model, not a capable assistant.
+          EOF
+      - name: Publish model files
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ru-alpha
+          name: USTM-1 RU Alpha
+          prerelease: true
+          make_latest: false
+          files: release-assets/*
