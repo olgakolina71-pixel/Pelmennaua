@@ -96,14 +96,14 @@ def extract_tokenizer_tables(tok_json_path: Path):
 
     # Decode each token into raw ASCII bytes
     tok_bytes: list[bytes] = []
-    byte_to_tok = [-1] * 128
+    byte_to_tok = [-1] * 256
     for tid in range(vocab_size):
         s = inv_vocab[tid]
         if tid < 6:
             b = s.encode("ascii")
         else:
             b = bytes(u2b[ch] for ch in s)
-            if len(b) == 1 and b[0] < 128:
+            if len(b) == 1:
                 byte_to_tok[b[0]] = tid
         tok_bytes.append(b)
 
@@ -303,8 +303,8 @@ def main():
         fmt_u8_array("cs_vocab_len", bytes(vocab_len)),
     ]
     # byte_to_tok
-    bt_lines = ["const int16_t cs_byte_to_tok[128] = {"]
-    for i in range(0, 128, 16):
+    bt_lines = ["const int16_t cs_byte_to_tok[256] = {"]
+    for i in range(0, 256, 16):
         bt_lines.append("    " + ", ".join(f"{v:4d}" for v in byte_to_tok[i : i + 16]) + ",")
     bt_lines.append("};\n")
     c_parts.append("\n".join(bt_lines))
