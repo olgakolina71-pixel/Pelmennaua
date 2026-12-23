@@ -17,6 +17,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ustm-1-ru-training
+  cancel-in-progress: true
+
 jobs:
   train:
     runs-on: ubuntu-latest
