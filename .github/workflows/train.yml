@@ -1,6 +1,8 @@
 name: USTM-1 RU training
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       tokens:
@@ -30,8 +32,8 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install datasets tokenizers numpy
+          pip install -r requirements.txt
+          pip install datasets
       - name: Check project files
         run: |
           test -f scripts/bootstrap_upstream.py
@@ -50,11 +52,11 @@ jobs:
           total = 0
           with out.open("w", encoding="utf-8") as f:
               for row in ds:
-                  text = row.get("text", "").strip()
-                  if len(text) < 300:
+                  article = row.get("text", "").strip()
+                  if len(article) < 300:
                       continue
-                  f.write(text.replace("\\n", " ") + "\\n\\n")
-                  total += len(text)
+                  f.write(article.replace("\\n", " ") + "\\n\\n")
+                  total += len(article)
                   if total >= 2000000:
                       break
           print(f"Downloaded approximately {total:,} characters")
@@ -63,8 +65,8 @@ jobs:
           PY
       - name: Build Russian tokenizer and shards
         run: python scripts/prepare_ru.py --vocab-size 4096
-      - name: Train USTM-1 RU (CPU smoke run)
-        run: python scripts/train_ru.py --tokens ${{ inputs.tokens }} --batch-size ${{ inputs.batch_size }} --seq-len 128 --no-compile
+      - name: Train USTM-1 RU (CPU test)
+        run: python scripts/train_ru.py --tokens ${{ inputs.tokens || '1000000' }} --batch-size ${{ inputs.batch_size || '4' }} --seq-len 128 --no-compile
       - name: Upload training outputs
         if: always()
         uses: actions/upload-artifact@v4
